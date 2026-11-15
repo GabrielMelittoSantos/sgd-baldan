@@ -376,3 +376,7 @@ body { background: var(--bg); }
 .about-done{padding:.65rem 1.2rem;border:1px solid #d51a2a;border-radius:8px;background:#bd101e;color:#fff;font:600 .88rem var(--font-body);cursor:pointer}.about-done:hover{background:#df1728}
 .about-close:focus-visible,.about-done:focus-visible,.about-trigger:focus-visible{outline:2px solid #8fc5ff;outline-offset:3px}body.about-open{overflow:hidden}
 @media(max-width:560px){.about-modal{padding:.65rem}.about-dialog{max-height:94vh;border-radius:12px}.about-dialog__header{padding:1.1rem}.about-dialog__content{padding:.2rem 1.1rem}.about-section{grid-template-columns:32px minmax(0,1fr);gap:.65rem;padding:1.05rem 0}.about-section__number{width:30px;height:30px}.about-data,.about-people{grid-template-columns:1fr}.about-dialog__footer{padding:.85rem 1.1rem}}
+
+/* Botão externo: bugs e ocorrências */
+a.about-trigger { text-decoration: none; box-sizing: border-box; }
+.report-trigger { margin-top: .6rem; }

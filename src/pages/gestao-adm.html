@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SGD • Aprovação de laudos</title>
+  <link rel="icon" type="image/png" sizes="16x16"  href="../assests/favicons/faviconLogo.png">
+  <meta name="msapplication-TileColor" content="#ffffff">
+  <meta name="theme-color" content="#ffffff">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,800&family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../styles/global.css">
@@ -19,19 +22,14 @@
     <div class="head head--flush">
       <h2>Laudos enviados <span class="pill pill--count" id="nPend">0</span></h2><span class="sp"></span>
       <div class="filters">
-        <select id="filtro" aria-label="Filtrar por status">
-          <option value="pendente">Aguardando aprovação</option><option value="reprovado">Reprovados (refazer)</option>
-          <option value="aprovado">Aprovados</option><option value="andamento">Em andamento</option><option value="todos">Todos</option>
-        </select>
-        <select id="fTipo" aria-label="Filtrar por tipo de dispositivo"></select>
-        <select id="fLaudo" aria-label="Filtrar por tipo de laudo"></select>
-        <label class="search"><span data-ic="search"></span><input id="busca" type="search" placeholder="Buscar O.S., número do dispositivo, responsável, tipo, produto, datas, status ou custos…" aria-label="Buscar laudos"></label>
+        <label class="search"><span data-ic="search"></span><input id="busca" type="search" placeholder="Buscar O.S., número do dispositivo, responsável, categoria, produto, datas, status ou custos…" aria-label="Buscar laudos"></label>
       </div>
     </div>
+    <div id="filtros"></div>
 
     <div class="tw mt"><table>
       <thead><tr>
-        <th>O.S.</th><th>Código do Dispositivo</th><th>Responsável</th><th>Tipo de dispositivo</th><th>Tipo de laudo</th><th>Data inicial</th><th>Data final</th><th>Produto</th><th>Última atualização</th><th>Status</th><th>Custo material</th><th>Custo mão de obra</th><th>Selecionar</th>
+        <th>O.S.</th><th>Código do Dispositivo</th><th>Responsável</th><th>Categoria</th><th>Tipo de laudo</th><th>Data inicial</th><th>Data final</th><th>Produto</th><th>Última atualização</th><th>Status</th><th>Custo material</th><th>Custo mão de obra</th><th>Selecionar</th>
       </tr></thead>
       <tbody id="laudos"></tbody>
     </table></div>
@@ -56,22 +54,24 @@
   </section>
 
   <section class="card" id="tiposCard">
-    <h2><span data-ic="grid"></span>Tipos de dispositivo</h2>
-    <p class="sub card__lead">Cada tipo tem uma cor própria, usada em todas as telas. Só a gestão cria novos tipos.</p>
-    <div class="tipos" id="tiposLista"></div>
-    <form class="tipo-form" id="tipoForm" autocomplete="off">
-      <div class="f"><label for="tipoNome">Novo tipo</label><input id="tipoNome" maxlength="30" placeholder="Ex.: Gabarito de controle"></div>
-      <div class="f"><label for="tipoCor">Cor</label><input id="tipoCor" type="color" aria-label="Cor do tipo"></div>
-      <button class="btn pri" type="submit">Adicionar tipo</button>
+    <h2><span data-ic="grid"></span>Categorias</h2>
+    <p class="sub card__lead">Cada categoria tem uma cor própria, usada em todas as telas. Só a gestão pode adicionar, editar (nome e cor) ou excluir — inclusive as categorias iniciais.</p>
+    <div class="tipos" id="categoriasLista"></div>
+    <form class="tipo-form" id="categoriaForm" autocomplete="off">
+      <div class="f"><label for="categoriaNome" id="categoriaRotulo">Nova categoria</label><input id="categoriaNome" maxlength="30" placeholder="Ex.: Gabarito de controle"></div>
+      <div class="f"><label for="categoriaCor">Cor</label><input id="categoriaCor" type="color" aria-label="Cor da categoria"></div>
+      <button class="btn pri" type="submit" id="categoriaSalvar">Adicionar categoria</button>
+      <button class="btn" type="button" id="categoriaCancelar" hidden>Cancelar edição</button>
     </form>
   </section>
   <section class="card" id="produtosCard">
     <h2><span data-ic="grid"></span>Produtos</h2>
-    <p class="sub card__lead">Lista usada no campo “Produto” dos laudos de liberação, corretiva e preventiva. Só a gestão adiciona novos produtos.</p>
+    <p class="sub card__lead">Lista usada no campo “Produto” dos laudos de liberação, corretiva e preventiva. Só a gestão pode adicionar, editar ou excluir produtos — inclusive os iniciais.</p>
     <div class="tipos" id="produtosLista"></div>
     <form class="tipo-form" id="produtoForm" autocomplete="off">
-      <div class="f"><label for="produtoNome">Novo produto</label><input id="produtoNome" maxlength="40" placeholder="Ex.: Plataforma Traseira"></div>
-      <button class="btn pri" type="submit">Adicionar produto</button>
+      <div class="f"><label for="produtoNome" id="produtoRotulo">Novo produto</label><input id="produtoNome" maxlength="40" placeholder="Ex.: Plataforma Traseira"></div>
+      <button class="btn pri" type="submit" id="produtoSalvar">Adicionar produto</button>
+      <button class="btn" type="button" id="produtoCancelar" hidden>Cancelar edição</button>
     </form>
   </section>
 </main>
@@ -88,9 +88,10 @@
 
 <script src="../services/auth.js"></script>
 <script src="../services/laudos.js"></script>
-<script src="../services/tipos.js"></script>
+<script src="../services/categorias.js"></script>
 <script src="../services/produtos.js"></script>
 <script src="../js/layout.js"></script>
+<script src="../js/filtros.js"></script>
 <script>
 SGD.shell('gestao-adm');
 if (!Auth.sessao().admin) location.replace('inicio.html'); // só a gestão acessa esta tela
@@ -145,11 +146,23 @@ function contar() {
   $('#contador').textContent = n + (n === 1 ? ' laudo selecionado' : ' laudos selecionados');
 }
 
-// Filtros de tipo de dispositivo e de tipo de laudo
-$('#fTipo').innerHTML = '<option value="">Todos os tipos de dispositivo</option>' +
-  Tipos.listar().map((t) => `<option value="${esc(t.nome)}">${esc(t.nome)}</option>`).join('');
-$('#fLaudo').innerHTML = '<option value="">Todos os tipos de laudo</option>' +
-  Object.entries(Laudos.TIPOS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+// Filtros: dispositivo, produto, categoria, tipo de laudo, laudos aprovados, datas e status
+const F = Filtros.criar($('#filtros'), {
+  campos: ['dispositivo', 'produto', 'categoria', 'laudo', 'aprovados', 'inicio', 'fim', 'status'],
+  status: ['pendente', 'reprovado', 'aprovado', 'andamento'].map((k) => [k, k === 'pendente' ? 'Aguardando aprovação' : Laudos.STATUS[k]]),
+  padrao: { status: 'pendente' },
+  ajuda: {
+    aprovados: 'Dispositivos que já têm laudo aprovado do tipo escolhido',
+    inicio: 'Data inicial do laudo (criação) a partir desta data', fim: 'Data final do laudo (envio) até esta data'
+  },
+  onChange: () => draw()
+});
+(function opcoes() {
+  const l = Laudos.todosGestao();
+  F.opcoes('dispositivo', l.map((x) => x.dados.codigo));
+  F.opcoes('produto', l.map((x) => x.dados.produto));
+  F.opcoes('categoria', l.map((x) => x.dados.categoria));
+})();
 
 const campoCusto = (x, k, rotulo) => {
   const v = (x.custos || {})[k];
@@ -160,7 +173,7 @@ function linha(x) {
   return `<tr>
     <td>${esc(x.dados.os || '—')}</td>
     <td><a class="dmp-link" href="${x.tipo}-novo.html?id=${x.id}" title="Abrir laudo (somente leitura)">${esc(x.dados.codigo || '—')}</a></td>
-    <td>${esc(x.autorNome)}</td><td>${Tipos.pill(x.dados.tipo)}</td><td style="text-transform:capitalize">${esc(Laudos.TIPOS[x.tipo])}</td>
+    <td>${esc(x.autorNome)}</td><td>${Categorias.pill(x.dados.categoria)}</td><td style="text-transform:capitalize">${esc(Laudos.TIPOS[x.tipo])}</td>
     <td>${dia(x.criado)}</td><td>${dia(x.enviado)}</td><td>${esc(x.dados.produto || '—')}</td><td>${dh(x.atualizado)}</td>
     <td><span class="pill pill--${PILL[x.status]}">${Laudos.STATUS[x.status]}</span>${x.status === 'reprovado' ? `<small title="${esc((x.decisao || {}).motivo)}">${esc((x.decisao || {}).motivo)}</small>` : ''}</td>
     <td><span class="moeda">R$</span>${campoCusto(x, 'material', 'Custo material')}</td><td><span class="moeda">R$</span>${campoCusto(x, 'mao_obra', 'Custo de mão de obra')}</td>
@@ -168,16 +181,15 @@ function linha(x) {
 }
 
 // A busca cobre todas as colunas da tabela
-const textoBusca = (x) => [x.dados.os, x.dados.codigo, x.autorNome, x.dados.tipo, Laudos.TIPOS[x.tipo], dia(x.criado), dia(x.enviado),
+const textoBusca = (x) => [x.dados.os, x.dados.codigo, x.autorNome, x.dados.categoria, Laudos.TIPOS[x.tipo], dia(x.criado), dia(x.enviado),
   x.dados.produto, dh(x.atualizado), Laudos.STATUS[x.status], (x.decisao || {}).motivo,
   (x.custos || {}).material, moeda((x.custos || {}).material), (x.custos || {}).mao_obra, moeda((x.custos || {}).mao_obra)].join(' ').toLowerCase();
 
 function draw() {
-  const st = $('#filtro').value, t = $('#busca').value.trim().toLowerCase(), ft = $('#fTipo').value.toLowerCase(), fl = $('#fLaudo').value;
+  const v = F.valores(), t = $('#busca').value.trim().toLowerCase(), mapa = Filtros.mapaAprovados();
   const todos = Laudos.todosGestao();
   $('#nPend').textContent = todos.filter((x) => x.status === 'pendente').length;
-  const l = todos.filter((x) => (st === 'todos' || x.status === st) && (!fl || x.tipo === fl) &&
-    (!ft || String(x.dados.tipo || '').toLowerCase() === ft) && textoBusca(x).includes(t))
+  const l = todos.filter((x) => Filtros.laudo(x, v, mapa) && textoBusca(x).includes(t))
     .sort((a, b) => b.atualizado.localeCompare(a.atualizado));
   tb.innerHTML = l.map(linha).join('') || '<tr><td colspan="13" class="empty">Nenhum laudo neste filtro.</td></tr>';
   contar();
@@ -191,7 +203,6 @@ tb.addEventListener('change', (e) => {
   try { Laudos.definirCustos(i.dataset.id, v('material'), v('mao_obra')); i.classList.remove('bad'); SGD.toast('Custo salvo'); }
   catch (err) { i.classList.add('bad'); SGD.toast(err.message, 4500); }
 });
-$('#filtro').addEventListener('change', draw); $('#fTipo').addEventListener('change', draw); $('#fLaudo').addEventListener('change', draw);
 $('#busca').addEventListener('input', draw);
 
 $('#aprovar').onclick = () => {
@@ -209,40 +220,81 @@ $('#okRep').onclick = () => {
 };
 draw();
 
-/* ---- Tipos de dispositivo (somente gestão) ---- */
-function drawTipos() {
-  $('#tiposLista').innerHTML = Tipos.listar().map((t) =>
-    `<span class="tipo-item">${Tipos.pill(t.nome)}${t.padrao ? '' : `<button type="button" class="btn-icon" data-rm="${esc(t.nome)}" aria-label="Remover tipo ${esc(t.nome)}" title="Remover tipo">${SGD.ic('trash')}</button>`}</span>`).join('');
-  $('#tipoCor').value = Tipos.sugerirCor();
-}
-$('#tipoForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  try { const t = Tipos.adicionar($('#tipoNome').value, $('#tipoCor').value); $('#tipoNome').value = ''; drawTipos(); SGD.toast('Tipo “' + t.nome + '” adicionado'); }
-  catch (err) { SGD.toast(err.message, 4500); }
-});
-$('#tiposLista').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-rm]'); if (!b) return;
-  if (!confirm('Remover o tipo “' + b.dataset.rm + '”? Dispositivos e laudos que já usam esse tipo continuam com o nome, mas ficam com a cor neutra.')) return;
-  try { Tipos.remover(b.dataset.rm); drawTipos(); SGD.toast('Tipo removido'); } catch (err) { SGD.toast(err.message, 4500); }
-});
-drawTipos();
+/* ---- Categorias e Produtos (somente gestão) ----
+   Mesmo comportamento nos dois cadastros: adicionar, editar e excluir QUALQUER item.
+   Clique no lápis para carregar o item no formulário; salve para aplicar a alteração. */
+function gestor(c) {
+  let editando = null; // nome do item em edição (null = cadastrando um novo)
 
-/* ---- Produtos (somente gestão) ---- */
-function drawProdutos() {
-  $('#produtosLista').innerHTML = Produtos.listar().map((p) =>
-    `<span class="tipo-item"><span class="pill" style="--pill:#5b6b82">${esc(p.nome)}</span>${p.padrao ? '' : `<button type="button" class="btn-icon" data-rm="${esc(p.nome)}" aria-label="Remover produto ${esc(p.nome)}" title="Remover produto">${SGD.ic('trash')}</button>`}</span>`).join('');
+  function modo() {
+    c.rotulo.textContent = editando ? 'Editando “' + editando + '”' : c.novo;
+    c.salvar.textContent = editando ? 'Salvar alterações' : c.adicionar;
+    c.cancelar.hidden = !editando;
+  }
+  function desenhar() {
+    const itens = c.svc.listar();
+    c.lista.innerHTML = itens.map((t) =>
+      `<span class="tipo-item${editando && c.igual(t.nome, editando) ? ' is-editando' : ''}">${c.pill(t)}` +
+      `<button type="button" class="btn-icon" data-ed="${esc(t.nome)}" aria-label="Editar ${c.singular} ${esc(t.nome)}" title="Editar ${c.singular}">${SGD.ic('edit')}</button>` +
+      `<button type="button" class="btn-icon" data-rm="${esc(t.nome)}" aria-label="Excluir ${c.singular} ${esc(t.nome)}" title="Excluir ${c.singular}">${SGD.ic('trash')}</button></span>`
+    ).join('') || `<span class="sub">Nenhum${c.fem ? 'a' : ''} ${c.singular} cadastrad${c.fem ? 'a' : 'o'}.</span>`;
+    if (!editando && c.cor) c.cor.value = c.svc.sugerirCor();
+  }
+  function cancelar() {
+    editando = null; c.nome.value = '';
+    modo(); desenhar();
+  }
+
+  c.form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    try {
+      if (editando) {
+        const r = c.svc.editar(editando, c.nome.value, c.cor && c.cor.value);
+        SGD.toast(c.Singular + ' “' + (r.nome || r) + '” atualizad' + (c.fem ? 'a' : 'o'));
+        editando = null;
+      } else {
+        const r = c.svc.adicionar(c.nome.value, c.cor && c.cor.value);
+        SGD.toast(c.Singular + ' “' + (r.nome || r) + '” adicionad' + (c.fem ? 'a' : 'o'));
+      }
+      c.nome.value = ''; modo(); desenhar();
+    } catch (err) { SGD.toast(err.message, 4500); }
+  });
+  c.cancelar.addEventListener('click', cancelar);
+  c.lista.addEventListener('click', (e) => {
+    const ed = e.target.closest('[data-ed]'), rm = e.target.closest('[data-rm]');
+    if (ed) {
+      const item = c.svc.listar().find((t) => c.igual(t.nome, ed.dataset.ed)); if (!item) return;
+      editando = item.nome; c.nome.value = item.nome; if (c.cor) c.cor.value = item.cor;
+      modo(); desenhar(); c.nome.focus(); c.nome.select();
+    } else if (rm) {
+      if (!confirm('Excluir ' + (c.fem ? 'a ' : 'o ') + c.singular + ' “' + rm.dataset.rm + '”? ' + c.aviso)) return;
+      try {
+        c.svc.remover(rm.dataset.rm);
+        if (editando && c.igual(editando, rm.dataset.rm)) { editando = null; c.nome.value = ''; modo(); }
+        desenhar(); SGD.toast(c.Singular + ' excluíd' + (c.fem ? 'a' : 'o'));
+      } catch (err) { SGD.toast(err.message, 4500); }
+    }
+  });
+  modo(); desenhar();
 }
-$('#produtoForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  try { const n = Produtos.adicionar($('#produtoNome').value); $('#produtoNome').value = ''; drawProdutos(); SGD.toast('Produto “' + n + '” adicionado'); }
-  catch (err) { SGD.toast(err.message, 4500); }
+const igualNome = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+
+gestor({
+  svc: Categorias, singular: 'categoria', Singular: 'Categoria', fem: true,
+  lista: $('#categoriasLista'), form: $('#categoriaForm'), nome: $('#categoriaNome'), cor: $('#categoriaCor'),
+  rotulo: $('#categoriaRotulo'), salvar: $('#categoriaSalvar'), cancelar: $('#categoriaCancelar'),
+  novo: 'Nova categoria', adicionar: 'Adicionar categoria', igual: igualNome,
+  pill: (t) => Categorias.pill(t.nome),
+  aviso: 'Dispositivos e laudos que já usam essa categoria continuam com o nome, mas ficam com a cor neutra.'
 });
-$('#produtosLista').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-rm]'); if (!b) return;
-  if (!confirm('Remover o produto “' + b.dataset.rm + '”? Laudos que já usam esse produto continuam com o nome.')) return;
-  try { Produtos.remover(b.dataset.rm); drawProdutos(); SGD.toast('Produto removido'); } catch (err) { SGD.toast(err.message, 4500); }
+gestor({
+  svc: Produtos, singular: 'produto', Singular: 'Produto', fem: false,
+  lista: $('#produtosLista'), form: $('#produtoForm'), nome: $('#produtoNome'), cor: null,
+  rotulo: $('#produtoRotulo'), salvar: $('#produtoSalvar'), cancelar: $('#produtoCancelar'),
+  novo: 'Novo produto', adicionar: 'Adicionar produto', igual: igualNome,
+  pill: (p) => `<span class="pill" style="--pill:#5b6b82">${esc(p.nome)}</span>`,
+  aviso: 'Laudos que já usam esse produto continuam com o nome.'
 });
-drawProdutos();
 </script>
 </body>
 </html>

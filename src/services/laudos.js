@@ -14,7 +14,19 @@
   const STATUS = { andamento: 'Em andamento', pendente: 'Aguardando gerente', reprovado: 'Refazer documento', aprovado: 'Aprovado' };
 
   /* Compatibilidade com dados antigos: 'concluido' = pendente; 'preventivo' = 'preventiva' */
-  const norm = (l) => ({ ...l, tipo: l.tipo === 'preventivo' ? 'preventiva' : l.tipo, status: l.status === 'concluido' ? 'pendente' : l.status, enviado: l.enviado || l.concluido || null, historico: l.historico || [] });
+  /* Nomenclatura:  l.tipo = tipo do LAUDO (liberacao | corretiva | preventiva)
+                    l.dados.categoria = categoria do DISPOSITIVO (Solda, Montagem…)
+                    l.dados.tipo_falha = tipo da FALHA (somente corretiva)
+     Laudos antigos guardavam a categoria em dados.tipo — migrado aqui.
+     Categoria/produto renomeados pela gestão são atualizados para o nome atual. */
+  const normDados = (d) => {
+    d = { ...(d || {}) };
+    if (d.categoria == null && d.tipo != null) d.categoria = d.tipo;
+    if (d.categoria && window.Categorias) d.categoria = Categorias.nome(d.categoria);
+    if (d.produto && window.Produtos) d.produto = Produtos.nome(d.produto);
+    return d;
+  };
+  const norm = (l) => ({ ...l, dados: normDados(l.dados), tipo: l.tipo === 'preventivo' ? 'preventiva' : l.tipo, status: l.status === 'concluido' ? 'pendente' : l.status, enviado: l.enviado || l.concluido || null, historico: l.historico || [] });
   const todos = () => { try { return (JSON.parse(localStorage.getItem(KEY)) || []).map(norm); } catch (_) { return []; } };
   const gravar = (l) => { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (_) { throw new Error('Não foi possível salvar (armazenamento cheio).'); } };
   const eu = () => (Auth.sessao() || {}).email;

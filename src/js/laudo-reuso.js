@@ -161,8 +161,8 @@
         C.innerHTML = '';
         achados.checklist.valor.forEach((c) => crow(COPIAR_RESULTADOS ? c : { desc: c.desc }));
       }
-      // Produto e tipo também pertencem ao dispositivo: só preenche se estiver vazio
-      ['produto', 'tipo'].forEach((n) => {
+      // Produto e categoria também pertencem ao dispositivo: só preenche se estiver vazio
+      ['produto', 'categoria'].forEach((n) => {
         const el = f.elements[n];
         const fonte = lista.find((l) => l.dados && l.dados[n]);
         if (el && !el.value && fonte) el.value = fonte.dados[n];

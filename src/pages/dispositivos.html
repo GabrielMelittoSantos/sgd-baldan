@@ -5,6 +5,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SGD • Dispositivos</title>
+  <link rel="icon" type="image/png" sizes="16x16"  href="../assests/favicons/faviconLogo.png">
+  <meta name="msapplication-TileColor" content="#ffffff">
+  <meta name="theme-color" content="#ffffff">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link
     href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,800&family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap"
@@ -25,17 +28,9 @@
             <p class="sub">Lista completa de dispositivos cadastrados no sistema.</p>
           </div><span class="sp"></span>
           <label class="search"><span data-ic="search"></span><input id="q"
-              placeholder="Buscar por número do dispositivo, produto, responsável, tipo, laudos, atualização ou status…" aria-label="Buscar"></label>
-          <select id="fTipo" aria-label="Filtrar por tipo"></select>
-          <select id="fStatus" aria-label="Filtrar por status">
-            <option value="">Todos os status</option>
-            <option value="andamento">Em andamento</option>
-            <option value="pendente">Aguardando aprovação</option>
-            <option value="reprovado">Refazer laudo</option>
-            <option value="aprovado">Aprovado</option>
-            <option value="sem">Sem laudo</option>
-          </select>
+              placeholder="Buscar por número do dispositivo, produto, responsável, categoria, laudos, atualização ou status…" aria-label="Buscar"></label>
         </div>
+        <div id="filtros"></div>
         <section class="stats">
           <div class="stat"><span data-ic="file"></span>
             <div><small>Total de dispositivos</small><b id="tot">0</b></div>
@@ -48,7 +43,7 @@
                 <th>Número do Dispositivo</th>
                 <th>Produto</th>
                 <th>Responsável</th>
-                <th>Tipo</th>
+                <th>Categoria</th>
                 <th>Laudos aprovados</th>
                 <th>Última atualização</th>
                 <th>Status</th>
@@ -63,8 +58,10 @@
   </div>
   <script src="../services/auth.js"></script>
   <script src="../services/laudos.js"></script>
-  <script src="../services/tipos.js"></script>
+  <script src="../services/categorias.js"></script>
+  <script src="../services/produtos.js"></script>
   <script src="../js/layout.js"></script>
+  <script src="../js/filtros.js"></script>
   <script src="../services/dispositivos.js"></script>
   <script>
     SGD.shell('dispositivos');
@@ -82,12 +79,24 @@
       { k: 'pre', t: 'preventiva', nome: 'preventiva' }
     ];
     const q = document.getElementById('q'), tb = document.getElementById('rows'), cnt = document.getElementById('cnt');
-    const fTipo = document.getElementById('fTipo'), fStatus = document.getElementById('fStatus');
     q.value = new URLSearchParams(location.search).get('q') || '';
 
-    // Filtro de tipo: "Todos os tipos" + tipos cadastrados (principais e extras)
-    fTipo.innerHTML = '<option value="">Todos os tipos</option>' +
-      Tipos.listar().map(t => `<option value="${esc(t.nome)}">${esc(t.nome)}</option>`).join('');
+    // Filtros: dispositivo, produto, categoria, laudos aprovados, datas e status
+    const F = Filtros.criar(document.getElementById('filtros'), {
+      campos: ['dispositivo', 'produto', 'categoria', 'aprovados', 'inicio', 'fim', 'status'],
+      status: Object.entries(ST),
+      ajuda: {
+        aprovados: 'Dispositivos que têm ao menos um laudo aprovado do tipo escolhido',
+        inicio: 'Última atualização a partir desta data', fim: 'Última atualização até esta data'
+      },
+      onChange: () => draw()
+    });
+    (function opcoes() {
+      const todos = Dispositivos.listar();
+      F.opcoes('dispositivo', todos.map(d => d.cod));
+      F.opcoes('produto', todos.map(d => d.produto));
+      F.opcoes('categoria', todos.map(d => d.categoria));
+    })();
 
     // Clique na coluna Laudos: 1º clique mostra o status daquele laudo, 2º clique abre o laudo.
     const sel = {}; // cod -> 'liberacao' | 'corretiva' | 'preventiva'
@@ -109,36 +118,36 @@
     };
 
     function draw() {
-      const t = q.value.trim().toLowerCase(), todos = Dispositivos.listar();
+      const t = q.value.trim().toLowerCase(), todos = Dispositivos.listar(), v = F.valores();
       const l = todos.filter(d => {
         const s = statusDe(d);
-        if (fTipo.value && String(d.tipo).toLowerCase() !== fTipo.value.toLowerCase()) return false;
-        if (fStatus.value && s.st !== fStatus.value) return false;
+        if (!Filtros.dispositivo(d, v)) return false;
+        if (v.status && s.st !== v.status) return false;
         // A busca cobre todas as colunas da tabela
         const laudos = LAUDOS.map(x => `${x.k} ${d.cont[x.t]} ${x.nome} ${d.cont[x.t]} aprovado`).join(' ');
-        return [d.cod, d.desc, d.produto, d.resp, d.tipo, laudos, d.upd, ST[s.st], s.de].join(' ').toLowerCase().includes(t);
+        return [d.cod, d.desc, d.produto, d.resp, d.categoria, laudos, d.upd, ST[s.st], s.de].join(' ').toLowerCase().includes(t);
       });
       document.getElementById('tot').textContent = todos.length;
       cnt.textContent = `Mostrando ${l.length} de ${todos.length} dispositivos`;
       tb.innerHTML = l.map(d => {
         const s = statusDe(d);
-        return `<tr class="row" tabindex="0" data-c="${esc(d.cod)}"><td><div class="dev"><div><b>${esc(d.cod)}</b></div></div></td><td>${esc(d.produto)}</td><td>${esc(d.resp)}</td><td>${Tipos.pill(d.tipo)}</td><td><div class="lbs">${LAUDOS.map(x => lb(d, x)).join('')}</div></td><td>${esc(d.upd)}</td><td><span class="dot dot--${s.st}"></span>${ST[s.st]}${s.de ? `<small>${s.de}</small>` : ''}</td></tr>`
+        return `<tr class="row" tabindex="0" data-c="${esc(d.cod)}"><td><div class="dev"><div><b>${esc(d.cod)}</b></div></div></td><td>${esc(d.produto)}</td><td>${esc(d.resp)}</td><td>${Categorias.pill(d.categoria)}</td><td><div class="lbs">${LAUDOS.map(x => lb(d, x)).join('')}</div></td><td>${esc(d.upd)}</td><td><span class="dot dot--${s.st}"></span>${ST[s.st]}${s.de ? `<small>${s.de}</small>` : ''}</td></tr>`
       }).join('') || '<tr><td colspan="7" class="empty">Nenhum dispositivo encontrado. Ajuste a busca ou os filtros.</td></tr>';
       renderStats(todos);
     }
 
-    // Cartões por tipo: só os tipos que têm dispositivos, do mais para o menos usado
+    // Cartões por categoria: só as categorias que têm dispositivos, da mais para a menos usada
     function renderStats(todos) {
       const por = {};
-      todos.forEach(d => { const k = String(d.tipo).toLowerCase(); por[k] = (por[k] || 0) + 1; });
-      const tipos = Object.keys(por).map(k => ({ nome: (Tipos.obter(k) || {}).nome || k, n: por[k] }))
+      todos.forEach(d => { const k = String(d.categoria).toLowerCase(); por[k] = (por[k] || 0) + 1; });
+      const tipos = Object.keys(por).map(k => ({ nome: (Categorias.obter(k) || {}).nome || k, n: por[k] }))
         .sort((a, b) => b.n - a.n);
       document.querySelectorAll('.stat--tipo').forEach(e => e.remove());
       document.querySelector('.stats').insertAdjacentHTML('beforeend', tipos.map(t =>
-        `<div class="stat stat--tipo"><div><small style="color:${Tipos.cor(t.nome)}">${esc(t.nome)}</small><b>${t.n}</b><small>${Math.round(t.n / todos.length * 100)}%</small></div></div>`).join(''));
+        `<div class="stat stat--tipo"><div><small style="color:${Categorias.cor(t.nome)}">${esc(t.nome)}</small><b>${t.n}</b><small>${Math.round(t.n / todos.length * 100)}%</small></div></div>`).join(''));
     }
 
-    q.addEventListener('input', draw); fTipo.addEventListener('change', draw); fStatus.addEventListener('change', draw);
+    q.addEventListener('input', draw);
     draw();
 
     const abrir = r => { if (r) location.href = 'dispositivo.html?cod=' + encodeURIComponent(r.dataset.c) };

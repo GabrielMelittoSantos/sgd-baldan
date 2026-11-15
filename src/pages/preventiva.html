@@ -5,6 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>SGD • Preventiva</title>
+    <link rel="icon" type="image/png" sizes="16x16"  href="../assests/favicons/faviconLogo.png">
+    <meta name="msapplication-TileColor" content="#ffffff">
+    <meta name="theme-color" content="#ffffff">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link
         href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,800&family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap"
@@ -48,15 +51,16 @@
                 <div class="head">
                     <h2>Meus laudos <span class="pill pill--count" id="n">0</span></h2><span class="sp"></span>
                     <label class="search"><span data-ic="search"></span><input id="q"
-                            placeholder="Buscar por número do dispositivo ou produto…" aria-label="Buscar"></label>
+                            placeholder="Buscar por número do dispositivo, produto ou categoria…" aria-label="Buscar"></label>
                 </div>
+                <div id="filtros"></div>
                 <div class="tw">
                     <table>
                         <thead>
                             <tr>
                                 <th>Número do Dispositivo</th>
                                 <th>Produto</th>
-                                <th>Tipo</th>
+                                <th>Categoria</th>
                                 <th>Última atualização</th>
                                 <th>Status</th>
                                 <th>Ações</th>
@@ -70,8 +74,10 @@
     </div>
     <script src="../services/auth.js"></script>
     <script src="../services/laudos.js"></script>
-    <script src="../services/tipos.js"></script>
+    <script src="../services/categorias.js"></script>
+    <script src="../services/produtos.js"></script>
     <script src="../js/layout.js"></script>
+    <script src="../js/filtros.js"></script>
     <script src="../js/lista-laudos.js"></script>
 </body>
 

@@ -9,9 +9,20 @@
   const N = (c) => Laudos.normCod(c);
   const fmt = (iso) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', '');
 
+  const dois = (n) => String(n).padStart(2, '0');
+  // 'YYYY-MM-DD' no horário local (usado nos filtros de data)
+  const diaISO = (iso) => { const t = new Date(iso); return t.getFullYear() + '-' + dois(t.getMonth() + 1) + '-' + dois(t.getDate()); };
+
   function enriquecer(d, ls) {
     // Todos os laudos do dispositivo
     const aprovados = ls.filter(l => l.status === 'aprovado');
+    // Aprovação mais recente (define a "última atualização" exibida)
+    const ultimaAprov = aprovados.length
+      ? aprovados.slice().sort((a, b) => b.decisao.em.localeCompare(a.decisao.em))[0].decisao.em
+      : null;
+    // Data da última atualização no formato dos filtros (dados de exemplo trazem dd/mm/aaaa)
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(d.upd || '');
+    const data = ultimaAprov ? diaISO(ultimaAprov) : (m ? m[3] + '-' + m[2] + '-' + m[1] : '');
   
     // Último laudo atualizado
     const ultimo = ls[0] || null;
@@ -33,14 +44,14 @@
   
     return {
       ...d,
+      // Nome atual da categoria/produto (a gestão pode renomear)
+      categoria: window.Categorias ? Categorias.nome(d.categoria) : d.categoria,
+      produto: window.Produtos ? Produtos.nome(d.produto) : d.produto,
+      data,
       laudos: ls,
       lib: aprovados.find(l => l.tipo === 'liberacao') || null,
       ts: ultimo ? ultimo.atualizado : '',
-      upd: aprovados.length
-        ? fmt(aprovados.sort((a, b) =>
-            b.decisao.em.localeCompare(a.decisao.em)
-          )[0].decisao.em)
-        : d.upd,
+      upd: ultimaAprov ? fmt(ultimaAprov) : d.upd,
       status,
       ultimoPorTipo,
       cont: {
@@ -88,10 +99,10 @@
   
       novos.push(enriquecer({
         cod: c,
-        desc: 'Dispositivo de ' + (x.tipo || '—'),
+        desc: 'Dispositivo de ' + (x.categoria || '—'),
         produto: x.produto || '—',
         resp: x.resp_fab || lib.autorNome,
-        tipo: x.tipo || 'Outros',
+        categoria: x.categoria || 'Outros',
         upd: '',
         status: 'aprovado',
         prox: '—',
